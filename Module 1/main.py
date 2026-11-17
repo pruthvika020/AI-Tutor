@@ -44,12 +44,12 @@ async def generate_explanation(request: TextRequest):
     """ 
 
     try:
-        response = await ai_client.models.generate_content(
+        response = ai_client.models.generate_content(
             model=model,
             contents=prompt,
             config=types.GenerateContentConfig(
                 temperature=0.3,
-                response_mine_type="application/json"
+                response_mime_type="application/json"
             )
         )
 
@@ -79,18 +79,18 @@ async def analyze_image(file: UploadFile = File(...), question: str = Form(...))
         3. "related_concepts": list of strings (concepts related to the image and question)
         """
 
-        try:
-            response = await ai_client.models.generate_content(
-                model=model,
-                contents=[prompt, image_input],
-                config=types.GenerateContentConfig(
-                    temperature=0.7,
-                    response_mine_type="application/json"
-                )
+        
+        response =  ai_client.models.generate_content(
+            model=model,
+            contents=[prompt, image_input],
+            config=types.GenerateContentConfig(
+                temperature=0.7,
+                response_mime_type="application/json"
             )
+        )
 
-            response_json = json.loads(response.text)
-            return JSONResponse(status_code=200, content=response_json)
+        response_json = json.loads(response.text)
+        return JSONResponse(status_code=200, content=response_json)
 
     except Exception as e:
         return JSONResponse(status_code=500, content={"error": str(e)})
@@ -116,12 +116,12 @@ async def evaluate_audio_answer(file: UploadFile = File(...), question: str = Fo
         3. "feedback": string (constructive feedback for improvement)
         """
 
-        ai_client.models.generate_content(
+        response = ai_client.models.generate_content(
             model=model,
             contents=[prompt, audio_input],
             config=types.GenerateContentConfig(
                 temperature=0.7,
-                response_mine_type="application/json"
+                response_mime_type="application/json"
             )
         )
 
@@ -152,12 +152,12 @@ async def analyze_video(file: UploadFile = File(...), question: str = Form(...))
         2. "mcq_questions": list of objects with "question", "options" (list of strings), and "correct_answer" (string)
         """
 
-        response = await ai_client.models.generate_content(
+        response = ai_client.models.generate_content(
             model=model,
             contents=[prompt, video_input],
             config=types.GenerateContentConfig(
                 temperature=0.7,
-                response_mine_type="application/json"
+                response_mime_type="application/json"
             )
         )
 
@@ -166,3 +166,38 @@ async def analyze_video(file: UploadFile = File(...), question: str = Form(...))
 
     except Exception as e:
          return JSONResponse(status_code=500, content={"error": f"Failed to read video file: {str(e)}"})
+
+# AI Flashcard Generator
+@app.post("/generate-flashcards")
+async def generate_flashcards(topic: str = Form(...)):
+
+    prompt = f"""
+    You are an AI tutor.
+
+    Generate 5 flashcards for the topic: "{topic}".
+
+    Each flashcard should contain:
+    1. "question": string
+    2. "answer": string
+
+    Output a valid JSON response containing:
+    1. "topic": string
+    2. "flashcards": list of objects with question and answer.
+    """
+
+    try:
+        response = ai_client.models.generate_content(
+            model=model,
+            contents=prompt,
+            config=types.GenerateContentConfig(
+                temperature=0.4,
+                response_mime_type="application/json"
+            )
+        )
+
+        response_json = json.loads(response.text)
+        return JSONResponse(status_code=200,content=response_json)
+
+    except Exception as e:
+        return JSONResponse(status_code=500,content={"error": str(e)})
+
